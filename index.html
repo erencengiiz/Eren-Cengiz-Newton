@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculus with Sir Isaac Newton</title>
+    <style>
+        :root {
+            --chalkboard: #2c3e50;
+            --wood: #8b5a2b;
+            --text-light: #ecf0f1;
+            --accent: #3498db;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #1a1a1a;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #game-container {
+            width: 950px;
+            height: 650px;
+            background: url('https://www.transparenttextures.com/patterns/stardust.png'), var(--chalkboard);
+            border: 15px solid var(--wood);
+            border-radius: 10px;
+            position: relative;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.9);
+            overflow: hidden;
+            color: var(--text-light);
+        }
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 30px;
+            box-sizing: border-box;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .active { display: block; }
+        
+        /* Navigation Buttons */
+        .nav-btn {
+            position: absolute;
+            bottom: 25px;
+            padding: 12px 24px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: 0.3s;
+            z-index: 10;
+        }
+        .nav-btn:hover { background-color: #c0392b; transform: scale(1.05); }
+        #next-btn { right: 25px; }
+        #prev-btn { left: 25px; display: none; }
+
+        /* Screen 1: Welcome */
+        #screen-1 { text-align: center; }
+        .title { font-size: 42px; margin-top: 20px; font-family: 'Georgia', serif; color: #f1c40f; text-shadow: 2px 2px 4px #000; }
+        .subtitle { font-size: 22px; margin-bottom: 20px; line-height: 1.5; }
+        .newton-portrait {
+            height: 340px;
+            margin-top: 10px;
+            border-radius: 10px;
+            border: 4px solid var(--wood);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+        }
+
+        /* Screen 2: Timeline */
+        #screen-2 { text-align: center; }
+        .timeline-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 140px;
+            position: relative;
+            padding: 0 40px;
+        }
+        .timeline-container::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 40px;
+            right: 40px;
+            height: 4px;
+            background-color: rgba(255,255,255,0.3);
+            z-index: 0;
+        }
+        .timeline-point {
+            position: relative;
+            z-index: 1;
+            background: var(--accent);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 4px solid white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .timeline-point:hover { transform: scale(1.2); background: #f1c40f; color: #000; border-color: #000; z-index: 10; }
+        
+        .timeline-info {
+            position: absolute;
+            top: 70px;
+            width: 220px;
+            left: -85px;
+            background: rgba(255,255,255,0.95);
+            color: #2c3e50;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+            text-align: left;
+            line-height: 1.4;
+        }
+        
+        /* Balon Oku */
+        .timeline-info::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 10px 10px 10px;
+            border-style: solid;
+            border-color: transparent transparent rgba(255,255,255,0.95) transparent;
+        }
+        
+        .timeline-point:hover .timeline-info { display: block; }
+
+        /* YENİ EKLENEN KISIM: 1642 ve 1727 için Taşıma Düzeltmesi */
+        .timeline-point:first-child .timeline-info {
+            left: -10px;
+        }
+        .timeline-point:first-child .timeline-info::before {
+            left: 35px;
+            transform: none;
+        }
+        
+        .timeline-point:last-child .timeline-info {
+            left: auto;
+            right: -10px;
+        }
+        .timeline-point:last-child .timeline-info::before {
+            left: auto;
+            right: 25px;
+            transform: none;
+        }
+
+        /* Screen 3: Classroom Dialog */
+        #screen-3 { position: relative; }
+        .teacher-newton {
+            position: absolute;
+            bottom: -30px;
+            left: 10px;
+            height: 500px;
+            filter: grayscale(10%) drop-shadow(5px 5px 15px rgba(0,0,0,0.8));
+        }
+        .speech-bubble {
+            position: absolute;
+            top: 40px;
+            left: 360px;
+            width: 500px;
+            background: #fff;
+            color: #2c3e50;
+            padding: 25px;
+            border-radius: 15px;
+            font-size: 21px;
+            font-family: 'Georgia', serif;
+            box-shadow: 5px 5px 20px rgba(0,0,0,0.5);
+            line-height: 1.5;
+            min-height: 150px;
+        }
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: 30px;
+            left: -20px;
+            border-width: 15px 25px 15px 0;
+            border-style: solid;
+            border-color: transparent #fff transparent transparent;
+        }
+        .math-text { 
+            font-family: 'Courier New', Courier, monospace; 
+            font-weight: bold; 
+            color: #c0392b; 
+            background: #fdfebd;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .dialog-controls {
+            margin-top: 25px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .action-btn {
+            padding: 10px 18px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+        .action-btn:hover { background: #2ecc71; }
+        .voice-btn { background: #f39c12; }
+        .voice-btn:hover { background: #f1c40f; color: #333; }
+        .progress-indicator {
+            text-align: right;
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-top: 10px;
+            font-family: sans-serif;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    
+    <div id="screen-1" class="screen active">
+        <h1 class="title">Welcome to the Language of the Universe!</h1>
+        <p class="subtitle">Greetings, scholars! I am <b>Sir Isaac Newton</b>. Are you ready to embark on a journey through my life and the mathematical machinery that governs our world?</p>
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/GodfreyKneller-IsaacNewton-1689.jpg/400px-GodfreyKneller-IsaacNewton-1689.jpg" alt="Isaac Newton" class="newton-portrait">
+    </div>
+
+    <div id="screen-2" class="screen">
+        <h2 class="title" style="font-size: 36px; margin-top: 10px;">The Path of Discovery</h2>
+        <p style="font-size: 18px; color: #bdc3c7;">Hover over the years to explore the milestones of my scientific journey.</p>
+        
+        <div class="timeline-container">
+            <div class="timeline-point">1642
+                <div class="timeline-info"><b>Birth:</b> Born prematurely in Woolsthorpe, England on Christmas Day. I started life as a frail child on a small farm.</div>
+            </div>
+            <div class="timeline-point">1661
+                <div class="timeline-info"><b>Cambridge:</b> Entered Trinity College. Though taught the standard Aristotelian curriculum, I was fascinated by advanced thinkers like Descartes and Kepler.</div>
+            </div>
+            <div class="timeline-point">1665
+                <div class="timeline-info"><b>Annus Mirabilis:</b> The Great Plague forced Cambridge to close. Quarantined at home, I developed the foundations of Calculus, Optics, and the Law of Gravity in a single "Year of Wonders."</div>
+            </div>
+            <div class="timeline-point">1687
+                <div class="timeline-info"><b>Principia:</b> Published <i>Philosophiæ Naturalis Principia Mathematica</i>. It formulated the laws of motion and universal gravitation, changing physics forever.</div>
+            </div>
+            <div class="timeline-point">1727
+                <div class="timeline-info"><b>Legacy:</b> Passed away at age 84. "If I have seen further, it is by standing on the shoulders of Giants."</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-3" class="screen">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Sir_Isaac_Newton_%281643-1727%29.jpg/400px-Sir_Isaac_Newton_%281643-1727%29.jpg" alt="Newton Teacher" class="teacher-newton">
+        
+        <div class="speech-bubble">
+            <div id="dialog-text">Loading lessons...</div>
+            <div class="progress-indicator" id="dialog-progress">1 / 10</div>
+            <div class="dialog-controls">
+                <button class="action-btn voice-btn" onclick="speakText()">🔊 Listen</button>
+                <button class="action-btn" onclick="nextDialog()">Next Lesson ➡</button>
+            </div>
+        </div>
+    </div>
+
+    <button id="prev-btn" class="nav-btn" onclick="changeScreen(-1)">⬅ Previous Phase</button>
+    <button id="next-btn" class="nav-btn" onclick="changeScreen(1)">Next Phase ➡</button>
+
+</div>
+
+<script>
+    let currentScreen = 1;
+    const totalScreens = 3;
+
+    function changeScreen(step) {
+        // Hide current
+        document.getElementById(`screen-${currentScreen}`).classList.remove('active');
+        
+        // Update index
+        currentScreen += step;
+        
+        // Bounds checking
+        if (currentScreen < 1) currentScreen = 1;
+        if (currentScreen > totalScreens) currentScreen = totalScreens;
+        
+        // Show new
+        document.getElementById(`screen-${currentScreen}`).classList.add('active');
+        
+        // Update button visibility
+        document.getElementById('prev-btn').style.display = currentScreen === 1 ? 'none' : 'block';
+        document.getElementById('next-btn').style.display = currentScreen === totalScreens ? 'none' : 'block';
+
+        // Stop TTS if user navigates away
+        window.speechSynthesis.cancel();
+        
+        // Initialize dialog if screen 3 is opened
+        if(currentScreen === 3 && currentDialogIndex === 0) {
+            updateDialogUI();
+        }
+    }
+
+    // --- Extended Calculus Dialogue Array (English) ---
+    const dialogues = [
+        "Welcome, students! I am Sir Isaac Newton. Today, let us talk about the language of the universe: Mathematics. My greatest contribution was what I called the 'Method of Fluxions'—what you know today as Calculus.",
+        "Calculus allows us to understand systems that are in constant motion. We begin with the Derivative. It measures the exact, instantaneous rate of change of a quantity at any given moment.",
+        "Geometrically, the derivative helps us find the exact slope of a tangent line touching a curve at a single point. It is the mathematics of 'now'.",
+        "For example, if an object's position over time is given by the function x(t) = t², then its rate of change—its velocity—is the derivative: v(t) = 2t.",
+        "But what if we know the velocity and want to find the original position? This is where the Integral comes in. It calculates accumulation, or the total area under a curve.",
+        "To go from velocity back to position, we integrate: ∫ 2t dt = t². This profound realization brings us to the Fundamental Theorem of Calculus.",
+        "I proved that differentiation (finding the slope) and integration (finding the area) are actually inverse operations. They are two sides of the same mathematical coin!",
+        "But my work did not stop there! I developed the Generalized Binomial Theorem, expanding the concept of (x + y)ⁿ not just for whole numbers, but for fractional and negative powers as well.",
+        "Speaking of infinite series, I used them extensively to calculate the area under complex curves and approximate values like Pi (π). I also created 'Newton's Method' to quickly find the roots of any real-valued function.",
+        "Mathematics is not just numbers on a board; it is the ultimate tool to decode the machinery of nature. Thank you for listening, and never stop questioning!"
+    ];
+
+    let currentDialogIndex = 0;
+
+    function updateDialogUI() {
+        // Format math equations specifically for better styling
+        let rawText = dialogues[currentDialogIndex];
+        let formattedText = rawText
+            .replace('x(t) = t²', '<span class="math-text">x(t) = t²</span>')
+            .replace('v(t) = 2t', '<span class="math-text">v(t) = 2t</span>')
+            .replace('∫ 2t dt = t²', '<span class="math-text">∫ 2t dt = t²</span>')
+            .replace('(x + y)ⁿ', '<span class="math-text">(x + y)ⁿ</span>');
+        
+        document.getElementById('dialog-text').innerHTML = formattedText;
+        document.getElementById('dialog-progress').innerText = `${currentDialogIndex + 1} / ${dialogues.length}`;
+    }
+
+    function nextDialog() {
+        window.speechSynthesis.cancel(); // Stop current speech
+        currentDialogIndex++;
+        if (currentDialogIndex >= dialogues.length) {
+            currentDialogIndex = 0; // Loop back to start
+        }
+        updateDialogUI();
+    }
+
+    function speakText() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); // Prevent overlapping
+            const textToSpeak = dialogues[currentDialogIndex];
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
+            
+            // Set voice to British English to fit Newton's character
+            utterance.lang = 'en-GB'; 
+            utterance.rate = 0.9; // Slightly slower, authoritative teacher pace
+            utterance.pitch = 0.8; // Slightly deeper voice
+            
+            // Attempt to find a specific male British voice if available
+            const voices = window.speechSynthesis.getVoices();
+            const ukMaleVoice = voices.find(voice => voice.lang === 'en-GB' && voice.name.includes('Male'));
+            if(ukMaleVoice) {
+                utterance.voice = ukMaleVoice;
+            }
+
+            window.speechSynthesis.speak(utterance);
+        } else {
+            alert("Sorry, your browser does not support text-to-speech features.");
+        }
+    }
+
+    // Initialize the voices list early (some browsers need this to load voices)
+    window.speechSynthesis.onvoiceschanged = function() {
+        window.speechSynthesis.getVoices();
+    };
+
+    // Load first dialog on startup invisibly
+    updateDialogUI();
+
+</script>
+
+</body>
+</html>
